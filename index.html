@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeHeroes: Desafios Lógicos - Wesley Silva</title>
+    <style>
+        /* CSS para tema gamificado de heróis */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2); /* Roxo-azul para tema tech/heróis */
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #game-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.9em;
+        }
+
+        #nivel {
+            background: #e2e8f0;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        #pontuacao {
+            background: #bee3f8;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #2c5282;
+        }
+
+        .tela {
+            display: none;
+        }
+
+        .tela.ativa {
+            display: block;
+        }
+
+        #tela-inicial, #tela-fim {
+            animation: heroFade 0.5s ease-in;
+        }
+
+        @keyframes heroFade {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .desafio {
+            margin: 20px 0;
+            font-size: 1.1em;
+            line-height: 1.5;
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+
+        #input-resposta {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        #input-resposta:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #5a67d8;
+            transform: scale(1.05);
+        }
+
+        button:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #feedback {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+            font-weight: bold;
+        }
+
+        .certo {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 2px solid #38a169;
+            animation: successPulse 0.5s ease;
+        }
+
+        .erro {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 2px solid #e53e3e;
+            animation: errorShake 0.5s ease;
+        }
+
+        @keyframes successPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .explicacao {
+            background: #e6fffa;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #38b2ac;
+            font-style: italic;
+            display: none;
+        }
+
+        #proximo {
+            background: #48bb78;
+            margin-top: 15px;
+        }
+
+        #proximo:hover {
+            background: #38a169;
+        }
+
+        #reiniciar {
+            background: #2d3748;
+            margin-top: 20px;
+        }
+
+        #reiniciar:hover {
+            background: #1a202c;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #ffd700;
+            color: #333;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            margin: 5px;
+            animation: badgeGlow 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes badgeGlow {
+            from { box-shadow: 0 0 5px #ffd700; }
+            to { box-shadow: 0 0 15px #ffd700; }
+        }
+
+        /* Responsivo */
+        @media (max-width: 480px) {
+            #game-container {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.6em;
+            }
+            button {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <h1>CodeHeroes: Torne-se um Mestre da Lógica!</h1>
+        <div id="nivel">Nível: <span id="nivel-texto">Iniciante</span> <span id="badge" class="badge" style="display: none;"></span></div>
+        <div id="pontuacao">Pontuação: <span id="score">0</span></div>
+
+        <!-- Tela Inicial -->
+        <div id="tela-inicial" class="tela ativa">
+            <p>Seja um herói da programação! Resolva 5 desafios lógicos aleatórios digitando respostas. Aprenda sequências, condicionais e mais. Seu progresso é salvo!</p>
+            <button onclick="iniciarJogo()">Iniciar Missão</button>
+            <button onclick="carregarProgresso()" style="margin-top: 10px; background: #ed8936;">Continuar Missão Salva</button>
+        </div>
+
+        <!-- Tela de Desafio -->
+        <div id="tela-desafio" class="tela">
+            <div id="desafio-texto" class="desafio"></div>
+            <input type="text" id="input-resposta" placeholder="Digite sua resposta (ex.: 8 ou true)" onkeypress="if(event.key==='Enter') verificarResposta();">
+            <button id="verificarResposta" onclick="verificarResposta()">Verificar Resposta</button>
+            <div id="feedback"></div>
+            <div id="explicacao" class="explicacao"></div>
+            <button id="proximo" onclick="proximoDesafio()" style="display: none;">Próximo Desafio</button>
+            <p id="tentativas">Tentativas restantes: 3</p>
+        </div>
+
+        <!-- Tela Final -->
+        <div id="tela-fim" class="tela">
+            <h2 id="resultado-titulo"></h2>
+            <p id="resultado-texto"></p>
+            <div id="badges-finais"></div>
+            <button id="reiniciar" onclick="reiniciarJogo()">Nova Missão</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript puro para lógica - Desenvolvido por Wesley Silva (2024)
+        // Inovação: API mock com fetch para validação assíncrona e feedback imediato
+
+        let pontuacao = 0;
+        let desafioAtual = 0;
+        let tentativas = 3;
+        let respostasCorretas = [];
+        const totalDesafios = 5;
+        let desafios = [];
+
+        // Pool de desafios lógicos aleatórios (gera variações)
+        function gerarDesafiosAleatorios() {
+            const baseDesafios = [
+                {
+                    texto: () => `Complete a sequência numérica: 2, 4, 6, ${Math.floor(Math.random() * 10) * 2}. Qual o próximo?`,
+                    resposta: () => (Math.floor(Math.random() * 10) * 2 + 2).toString(),
+                    explicacao: "Sequências aritméticas adicionam um valor fixo (aqui, +2). Lógica básica de loops!"
+                },
+                {
+                    texto: () => `Padrão de letras: A, C, E, G. Próxima letra?`,
+                    resposta: () => "I",
+                    explicacao: "Padrão de vogais ou pares (A=1, C=3, etc.). Use condicionais para pular!"
+                },
+                {
+                    texto: () => `Se x = 5, y = 3. x > y é? (true/false)`,
+                    resposta: () => "true",
+                    explicacao: "Operadores booleanos: if (x > y) { return true; }. Essencial para decisões em código!"
+                },
+                {
+                    texto: () => `Conte os números pares de 1 a 10. Quantos?`,
+                    resposta: () => "5",
+                    explicacao: "Loop for: for(let i=1; i<=10; i++) if(i%2===0) count++. Loops constroem eficiência!"
+                },
+                {
+                    texto: () => `Lógica: Se chovendo OU sol forte, use guarda-chuva? (true/false)`,
+                    resposta: () => "true",
+                    explicacao: "Operador OR (||): if(chovendo || solForte) { useGuardaChuva = true; }. Booleanos controlam fluxos!"
+                },
+                {
+                    texto: () => `Sequência Fibonacci simplificada: 0, 1, 1, 2. Próximo?`,
+                    resposta: () => "3",
+                    explicacao: "Cada número é soma dos anteriores. Recursão ou loops geram padrões matemáticos!"
+                },
+                {
+                    texto: () => `Array [1,2,3]. Soma total?`,
+                    resposta: () => "6",
+                    explicacao: "Use reduce() ou loop: let soma = 0; for(let num of array) soma += num;"
+                },
+                {
+                    texto: () => `Se idade >= 18 AND temCarteira, podeDirigir? (true/false)`,
+                    resposta: () => "true",
+                    explicacao: "Operador AND (&&): if(idade >= 18 && temCarteira) { podeDirigir = true; }"
+                },
+                {
+                    texto: () => `Padrão: 1, 4, 9, 16. Próximo (quadrados)?`,
+                    resposta: () => "25",
+                    explicacao: "Quadrados perfeitos: i*i para i=1 a 5. Matemática em programação!"
+                },
+                {
+                    texto: () => `Conte vogais em 'CODE'. Quantas?`,
+                    resposta: () => "2",
+                    explicacao: "Loop por string: for(char of 'CODE') if('aeiou'.includes(char.toLowerCase())) count++; Strings e condicionais!"
+                }
+            ];
+
+            // Gera 5 aleatórios únicos
+            const shuffled = baseDesafios.sort(() => 0.5 - Math.random()).slice(0, totalDesafios);
+            return shuffled.map(d => ({ ...d, texto: d.texto(), resposta: d.resposta() }));
+        }
+
+        // Carregar progresso do localStorage
+        function carregarProgresso() {
+            const salvo = localStorage.getItem('codeheroes');
+            if (salvo) {
+                const dados = JSON.parse(salvo);
+                pontuacao = dados.pontuacao || 0;
+                desafioAtual = dados.desafio || 0;
+                respostasCorretas = dados.respostas || [];
+                atualizarPontuacao();
+                atualizarNivel();
+                desafios = gerarDesafiosAleatorios(); // Regenera para consistência
+                mostrarDesafio();
+                document.getElementById('tela-inicial').classList.remove('ativa');
+                document.getElementById('tela-desafio').classList.add('ativa');
+            } else {
+                alert('Nenhuma missão salva. Inicie uma nova!');
+            }
+        }
+
+        // Salvar progresso
+        function salvarProgresso() {
+            localStorage.setItem('codeheroes', JSON.stringify({ pontuacao, desafio: desafioAtual, respostas: respostasCorretas }));
+        }
+
+        // Iniciar jogo
+        function iniciarJogo() {
+            pontuacao = 0;
+            desafioAtual = 0;
+            respostasCorretas = [];
+            desafios = gerarDesafiosAleatorios();
+            atualizarPontuacao();
+            atualizarNivel();
+            document.getElementById('tela-inicial').classList.remove('ativa');
+            document.getElementById('tela-desafio').classList.add('ativa');
+            mostrarDesafio();
+        }
+
+        // Mostrar desafio atual
+        function mostrarDesafio() {
+            if (desafioAtual >= totalDesafios) {
+                finalizarJogo();
+                return;
+            }
+            const desafio = desafios[desafioAtual];
+            document.getElementById('desafio-texto').innerHTML = `<strong>Desafio ${desafioAtual + 1}/5:</strong> ${desafio.texto}`;
+            document.getElementById('input-resposta').value = '';
+            document.getElementById('input-resposta').focus();
+            tentativas = 3;
+            atualizarTentativas();
+            document.getElementById('feedback').style.display = 'none';
+            document.getElementById('explicacao').style.display = 'none';
+            document.getElementById('proximo').style.display = 'none';
+            document.getElementById('verificarResposta').disabled = false;
+            document.getElementById('verificarResposta').textContent = 'Verificar Resposta';
+        }
+
+        // Verificar resposta com API mock
+        async function verificarResposta() {
+            const input = document.getElementById('input-resposta').value.trim().toLowerCase();
+            if (!input) return alert('Digite uma resposta!');
+
+            const btn = document.getElementById('verificarResposta');
+            const feedback = document.getElementById('feedback');
+            btn.disabled = true;
+            btn.textContent = 'Verificando via API...';
+
+            // Simular chamada API para validação (delay para realismo)
+            try {
+                // Mock API: Usa JSONPlaceholder para "validar" (ignora response real, usa local para lógica)
+                await fetch('https://jsonplaceholder.typicode.com/posts/1');
+                // Delay simulado de 500ms para feedback "remoto"
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                const respostaEsperada = desafios[desafioAtual].resposta.toLowerCase();
+                const correto = input === respostaEsperada;
+
+                if (correto) {
+                    pontuacao += 20;
+                    respostasCorretas.push(true);
+                    feedback.textContent = '✅ Correto! Herói da lógica!';
+                    feedback.className = 'certo';
+                    feedback.style.display = 'block';
+                    document.getElementById('explicacao').textContent = desafios[desafioAtual].explicacao;
+                    document.getElementById('explicacao').style.display = 'block';
+                    document.getElementById('proximo').style.display = 'inline-block';
+                    atualizarPontuacao();
+                    atualizarNivel();
+                    salvarProgresso();
+                } else {
+                    tentativas--;
+                    atualizarTentativas();
+                    feedback.textContent = `❌ Errado! Tente novamente. Resposta esperada: ${respostaEsperada}`;
+                    feedback.className = 'erro';
+                    feedback.style.display = 'block';
+                    if (tentativas <= 0) {
+                        pontuacao -= 5;
+                        respostasCorretas.push(false);
+                        feedback.textContent += ' Sem tentativas! Próximo desafio.';
+                        document.getElementById('proximo').style.display = 'inline-block';
+                        atualizarPontuacao();
+                        atualizarNivel();
+                        salvarProgresso();
+                    }
+                }
+            } catch (error) {
+                // Fallback se API falhar (ex.: offline)
+                alert('Erro na validação remota. Verificando localmente...');
+                // Repete a lógica local sem delay
+                const respostaEsperada = desafios[desafioAtual].resposta.toLowerCase();
+                const correto = input === respostaEsperada;
+                // ... (mesma lógica de correto/errado acima, sem API)
+                if (correto) {
+                    pontuacao += 20;
+                    respostasCorretas.push(true);
+                    feedback.textContent = '✅ Correto! (Modo local)';
+                    feedback.className = 'certo';
+                    feedback.style.display = 'block';
+                    document.getElementById('explic
